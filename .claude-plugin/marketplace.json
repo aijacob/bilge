@@ -1,5 +1,6 @@
 {
   "name": "bilge",
+  "description": "bilge: find dead files, exports and dependencies, and remove only what your own build and tests prove is safe.",
   "owner": {
     "name": "Athul Iyju Jacob",
     "email": "aijacob@oldport.ae"

@@ -122,7 +122,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - uses: aijacob/bilge@v0
+      - uses: aijacob/bilge@v0.1.0
         with:
           comment: true
           sarif: true

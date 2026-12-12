@@ -160,7 +160,7 @@ Findings that prune could remove also carry a confidence level:
 
 - `proven`: prune removed it and your install, typecheck, lint, build and test commands all still passed, and the test run loaded code next to it (same folder for files, the same file for exports). Only proven removals are committed by default.
 - `likely`: no references found, but no test touches that area, so a passing run proves little. Commit these with `--accept likely`.
-- `risky`: something may load it at runtime: a dynamic import with a template literal, concatenation, `import.meta.glob` or `require.context`, a string that looks like its path, its name used as a string, a framework file convention, or (for packages) its name in a config file. Try these with `--accept risky`; checks still have to pass.
+- `risky`: something may load it at runtime: a dynamic import with a template literal, concatenation, a variable, `import.meta.glob` or `require.context`, a `readdir` loader that requires each entry, a string that looks like its path, its name used as a string, a framework file convention, an import from another risky dead file, or (for packages) its name in a config file. Try these with `--accept risky`; checks still have to pass.
 - `kept`: protected by a keep rule. Never removed.
 
 Files that knip reports as unused but that bilge finds referenced from PHP, HTML, CSS `url()` or a config file are treated as used and are not reported at all. `bilge explain <file>` shows the reference.

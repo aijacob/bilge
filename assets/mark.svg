@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="bilge">
+  <rect width="96" height="96" rx="20" fill="#0B2545"/>
+  <g transform="translate(4 8)">
+    <path fill="#E6EEF7" d="M8 30 H80 L71 68 C69.5 74 65 78 58.5 78 H29.5 C23 78 18.5 74 17 68 Z"/>
+    <path fill="#13A89E" d="M15.6 60 C22 55.5 28 55.5 34 60 C40 64.5 46 64.5 52 60 C58 55.5 64 55.5 72.4 60 L71 68 C69.5 74 65 78 58.5 78 H29.5 C23 78 18.5 74 17 68 Z"/>
+    <path fill="none" stroke="#F2B134" stroke-width="7" stroke-linecap="round" d="M44 64 V12"/>
+    <path fill="#F2B134" d="M44 2 L56 17 H32 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something bilge reported, removed or kept wrongly, or a crash.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What bilge did, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: A small repository, or the files and package.json needed. Include `bilge explain <path>` output for a wrong finding.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full output of the command you ran.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: bilge, Node, package manager, OS
+      placeholder: bilge 0.1.0, Node 22.12, npm 10.9, Windows 11
+    validations:
+      required: true

@@ -32,6 +32,7 @@ import { GitError } from './changed.js';
  * @property {string[]} warnings
  * @property {string | null} worktree path when --keep-worktree was used
  * @property {boolean} branchKept
+ * @property {number} attempted removals actually tried
  */
 
 export class PruneError extends Error {
@@ -101,6 +102,7 @@ export function prune(root, config, opts = {}) {
     warnings,
     worktree: null,
     branchKept: false,
+    attempted: 0,
   };
 
   try {
@@ -266,6 +268,7 @@ export function prune(root, config, opts = {}) {
       log(`  ${batch.level.padEnd(8)}  ${label}  (${secs}s, ${sha})`);
     }
 
+    result.attempted = attempts;
     result.sizeAfter = installSize(projectDir).total;
   } finally {
     result.branchKept = result.commits.length > 0;

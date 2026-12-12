@@ -12,7 +12,7 @@ export function renderPruneText(r, opts = {}) {
   for (const w of r.warnings) out.push(c.yellow(`note: ${w}`));
   if (r.warnings.length) out.push('');
 
-  out.push(c.bold(`Kept ${r.commits.length} removal(s) on ${r.branch}`));
+  out.push(c.bold(r.branchKept ? `Kept ${r.commits.length} removal(s) on ${r.branch}` : 'Kept 0 removals'));
   for (const k of r.commits) out.push(`  ${c.green(k.sha)}  ${k.subject}  ${c.dim(k.level)}`);
   if (!r.commits.length) out.push(c.dim('  none'));
   out.push('');
@@ -54,7 +54,13 @@ export function renderPruneText(r, opts = {}) {
     out.push(`  git diff ${r.base}...${r.branch}`);
     out.push('Undo one removal: git revert <sha> on that branch. Merge when you are happy; bilge never pushes.');
   } else {
-    out.push(c.dim('No removal passed every check, so no branch was kept.'));
+    out.push(
+      c.dim(
+        r.attempted
+          ? 'No removal passed every check, so no branch was kept.'
+          : 'Nothing was safe to try at the accepted confidence levels, so no branch was kept. See "Not tried" above.',
+      ),
+    );
   }
   if (r.worktree) out.push(c.dim(`Worktree kept at ${r.worktree} (remove it with: git worktree remove "${r.worktree}")`));
   return out.join('\n') + '\n';

@@ -133,7 +133,12 @@ export async function main(argv) {
     }
 
     if (command === 'prune') {
-      const log = (/** @type {string} */ line) => process.stderr.write(c.dim(line) + '\n');
+      const status = { proven: c.green, likely: c.cyan, risky: c.magenta, rejected: c.red, split: c.yellow };
+      const log = (/** @type {string} */ line) => {
+        const m = line.match(/^(\s+)(proven|likely|risky|rejected|split)(\s+)(.*)$/);
+        const key = /** @type {keyof typeof status} */ (m?.[2]);
+        process.stderr.write((m ? `${m[1]}${status[key](m[2])}${m[3]}${m[4]}` : c.dim(line)) + '\n');
+      };
       process.stderr.write(`${c.bold('bilge prune')} ${c.dim(VERSION)}\n`);
       const r = prune(root, config, {
         log,

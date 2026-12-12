@@ -87,7 +87,9 @@ export function firstErrorLines(r, n = 8) {
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.replace(/\u001b\[[0-9;]*m/g, '').trimEnd())
-    .filter((l) => l.trim() && !/^npm (warn|notice)/i.test(l.trim()));
+    .filter((l) => l.trim() && !/^npm (warn|notice)/i.test(l.trim()))
+    // TAP and YAML bookkeeping lines carry no information about the failure.
+    .filter((l) => !/^\s*(---|\.\.\.|duration_ms:|type: '(test|suite)'|failureType:)/.test(l));
   // Prefer the first line that looks like a real failure, strongest signal first.
   const signals = [/^\s*not ok\b/, /\b(?:[A-Z]\w*)?Error\b:|\berror TS\d+|\bERR_[A-Z_]+/, /^\s*(FAIL|✖|×|✗)\s/, /\berror\b.*:/i];
   let from = 0;

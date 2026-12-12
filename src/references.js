@@ -62,11 +62,17 @@ export function buildIndex(root, files) {
   for (const file of files) {
     const base = file.split('/').pop() || '';
     if (LOCKFILES.has(base)) continue;
-    const isCode = CODE_EXT.test(file);
+    let isCode = CODE_EXT.test(file);
     const isRef = REF_EXT.test(file) || /(^|\/)\.[\w-]+rc$/.test(file);
-    if (!isCode && !isRef) continue;
+    const noExt = !/\.[^/]+$/.test(base);
+    if (!isCode && !isRef && !noExt) continue;
     let text = readText(fromPosix(root, file), 1024 * 1024);
     if (!text) continue;
+    // Extensionless scripts with a node shebang (bin files, test helpers) are code.
+    if (noExt && !isRef) {
+      if (!/^#!.*\bnode\b/.test(text.slice(0, 200))) continue;
+      isCode = true;
+    }
     if (base === 'package.json') text = stripDependencyFields(text);
     const entry = { file, kind: /** @type {'code'|'ref'} */ (isCode ? 'code' : 'ref'), config: CONFIG_NAME.test(file) || base === 'package.json', text };
     indexed.push(entry);
@@ -320,6 +326,26 @@ export function fileEvidence(index, candidates, wpRoots) {
       const loc = resolveLoc(index, realLoc);
       const msg = `name mentioned in string "${s}" at ${loc.file}:${loc.line}`;
       if (!ev.risky.some((r) => r.includes(`at ${loc.file}:${loc.line}`))) ev.risky.push(msg);
+    }
+  }
+
+  // Git-style executable subcommands (commander and similar): `pm-install.js`
+  // next to a `pm` script that declares the subcommand 'install'.
+  /** @type {Map<string, Indexed>} */
+  const byStem = new Map();
+  for (const f of index.files) byStem.set(f.file.replace(/\.[^./]+$/, ''), f);
+  for (const c of candidates) {
+    const dir = path.posix.dirname(c);
+    const stem = (c.split('/').pop() || '').replace(/\.[^.]+$/, '');
+    for (let i = stem.indexOf('-'); i > 0; i = stem.indexOf('-', i + 1)) {
+      const prefix = stem.slice(0, i);
+      const sub = stem.slice(i + 1);
+      const parent = byStem.get(dir === '.' ? prefix : `${dir}/${prefix}`);
+      if (!parent || parent.file === c) continue;
+      if (new RegExp(`['"\`]${sub.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(parent.text)) {
+        out.get(c)?.risky.push(`looks like the executable subcommand "${sub}" of ${parent.file}, which declares it`);
+        break;
+      }
     }
   }
 

@@ -164,3 +164,19 @@ test('generic file names only count through full path references', () => {
   assert.equal(ev.get('deep/index.js')?.risky.length, 0);
   assert.equal(ev.get('deep/legacy-widget.js')?.risky.length, 1);
 });
+
+test('extensionless node scripts are indexed and git-style subcommand files are risky', () => {
+  const { index } = indexOf({
+    'fixtures/pm': "#!/usr/bin/env node\nprogram.command('install', 'x').command('kill', 'y', { executableFile: path.join(import.meta.dirname, 'pm-terminate.js') });\n",
+    'fixtures/pm-install.js': 'console.log("install")',
+    'fixtures/pm-terminate.js': 'process.kill(process.pid)',
+    'fixtures/pm-other.js': 'console.log("other")',
+    'notes': 'plain text that mentions pm-other.js',
+  });
+  assert.ok(index.files.some((f) => f.file === 'fixtures/pm' && f.kind === 'code'));
+  assert.ok(!index.files.some((f) => f.file === 'notes'), 'no shebang, not indexed');
+  const ev = fileEvidence(index, ['fixtures/pm-install.js', 'fixtures/pm-terminate.js', 'fixtures/pm-other.js'], []);
+  assert.match(ev.get('fixtures/pm-install.js')?.risky.join() || '', /executable subcommand "install"/);
+  assert.match(ev.get('fixtures/pm-terminate.js')?.risky.join() || '', /pm-terminate\.js/);
+  assert.equal(ev.get('fixtures/pm-other.js')?.risky.length, 0);
+});

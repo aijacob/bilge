@@ -66,7 +66,7 @@ test('prune on the Node fixture: proven removals become one commit each, the use
   assert.ok(!files.includes('src/old-helper.js'));
   assert.ok(files.includes('src/plugins/en.js'));
   assert.equal(git(dir, ['log', '-1', '--format=%an <%ae>', r.branch]), 'Fixture User <fixture@example.com>');
-  assert.doesNotMatch(git(dir, ['log', '--format=%B', `main..${r.branch}`]), /Co-authored-by|Generated with/i);
+  assert.doesNotMatch(git(dir, ['log', '--format=%B', `main..${r.branch}`]), /Co.authored.by|Generated.with/i);
   const pj = JSON.parse(git(dir, ['show', `${r.branch}:package.json`]));
   assert.ok(!('tiny-unused' in pj.dependencies));
   assert.match(git(dir, ['show', `${r.branch}:src/format.js`]), /^const GREETING_PREFIX/m);

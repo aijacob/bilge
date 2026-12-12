@@ -66,7 +66,7 @@ export function loadConfig(root, overrides = {}) {
   cfg.commands = { ...(fromFile.commands || {}) };
   for (const [k, v] of Object.entries(overrides)) {
     if (v === undefined || k === 'config') continue;
-    if (k === 'commands') cfg.commands = { ...cfg.commands, ...v };
+    if (k === 'commands') cfg.commands = { ...cfg.commands, .../** @type {object} */ (v) };
     else if (Array.isArray(v) && Array.isArray(cfg[k]) && k !== 'accept') cfg[k] = [...cfg[k], ...v];
     else cfg[k] = v;
   }

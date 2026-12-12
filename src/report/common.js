@@ -25,7 +25,7 @@ export function exitCodeFor(findings, failOn) {
 }
 
 /**
- * @param {import('../analyze.js').Finding} f
+ * @param {{file: string, line?: number}} f
  */
 export function location(f) {
   return f.line ? `${f.file}:${f.line}` : f.file;

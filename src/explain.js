@@ -48,7 +48,7 @@ export function explain(a, target, opts = {}) {
     }
     if (f.locations && f.locations.length) {
       out.push('  imported at:');
-      for (const l of f.locations.slice(0, 10)) out.push(`    - ${location(/** @type {any} */ (l))}`);
+      for (const l of f.locations.slice(0, 10)) out.push(`    - ${location(l)}`);
     }
     out.push('');
   }

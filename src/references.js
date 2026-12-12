@@ -144,7 +144,7 @@ export function resolveLoc(index, loc) {
 function collectDynamic(entry, out) {
   const { text, file } = entry;
   const dir = path.posix.dirname(file);
-  const push = (/** @type {string} */ prefix, /** @type {number} */ idx, /** @type {string} */ how, /** @type {string} */ [glob] = []) => {
+  const push = (/** @type {string} */ prefix, /** @type {number} */ idx, /** @type {string} */ how, /** @type {string | undefined} */ glob = undefined) => {
     if (!prefix.startsWith('.') && !prefix.startsWith('/')) return; // package import, not ours
     const target = prefix.startsWith('/') ? prefix.slice(1) : path.posix.normalize(path.posix.join(dir, prefix));
     const tdir = prefix.endsWith('/') ? target.replace(/\/$/, '') : path.posix.dirname(target);
@@ -158,7 +158,7 @@ function collectDynamic(entry, out) {
   for (const m of text.matchAll(/\bimport\.meta\.glob(?:Eager)?\s*(?:<[^>]*>)?\s*\(\s*\[?\s*(['"`])([^'"`]+)\1/g)) {
     const g = m[2];
     const star = g.search(/[*{[]/);
-    push(star === -1 ? g : g.slice(0, star), m.index ?? 0, 'import.meta.glob()', [g]);
+    push(star === -1 ? g : g.slice(0, star), m.index ?? 0, 'import.meta.glob()', g);
   }
   // require.context('./components', true, /\.vue$/)
   for (const m of text.matchAll(/\brequire\.context\s*\(\s*(['"])([^'"]+)\1/g)) {

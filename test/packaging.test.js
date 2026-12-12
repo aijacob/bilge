@@ -39,12 +39,12 @@ test('package, plugin, marketplace and action metadata agree', () => {
 
 test('skill frontmatter: name and a description under 200 characters', () => {
   const md = read('skills/bilge/SKILL.md');
-  const fm = YAML.parse(/** @type {string} */ (md.match(/^---\n([\s\S]*?)\n---/)?.[1]));
+  const fm = YAML.parse(/** @type {string} */ (md.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]));
   assert.equal(fm.name, 'bilge');
   assert.ok(fm.description.length < 200, `description is ${fm.description.length} chars`);
   assert.match(md, /never delete files, exports or dependencies outside the prune branch/i);
   const cmd = read('commands/bilge-prune.md');
-  assert.match(cmd, /^---\ndescription: /);
+  assert.match(cmd, /^---\r?\ndescription: /);
   assert.match(cmd, /\$ARGUMENTS/);
 });
 

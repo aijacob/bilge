@@ -101,7 +101,37 @@ function planOne(code, body, comments, name) {
     if (idx === -1) continue;
     return { node, index: idx };
   }
+  // CommonJS: `exports.name = ...` or `module.exports.name = ...`
+  for (const node of body) {
+    if (node.type !== 'ExpressionStatement' || node.expression?.type !== 'AssignmentExpression') continue;
+    const left = node.expression.left;
+    if (left?.type !== 'MemberExpression' || memberName(left) !== name || !isExportsObject(left.object)) continue;
+    // Any other mention (exports.name(), a local function of the same name) means a human should decide.
+    const re = new RegExp(`(?<![\\w$])${name.replace(/[$]/g, '\\$')}(?![\\w$])`, 'g');
+    const elsewhere = [...code.matchAll(re)].some((m) => (m.index ?? 0) < node.start || (m.index ?? 0) >= node.end);
+    if (elsewhere) return { reason: 'CommonJS export whose name is still used in the file; left for a human' };
+    return statementRange(code, comments, node.start, node.end);
+  }
+  if (/\bmodule\.exports\s*=\s*\{/.test(code)) return { reason: 'exported through a module.exports object literal; left for a human' };
   return { reason: 'export statement not found in the file' };
+}
+
+/**
+ * @param {any} m MemberExpression
+ */
+function memberName(m) {
+  if (!m.computed && m.property?.type === 'Identifier') return m.property.name;
+  if (m.property?.type === 'Literal' || m.property?.type === 'StringLiteral') return String(m.property.value);
+  return undefined;
+}
+
+/**
+ * `exports` or `module.exports`.
+ * @param {any} o
+ */
+function isExportsObject(o) {
+  if (o?.type === 'Identifier') return o.name === 'exports';
+  return o?.type === 'MemberExpression' && o.object?.type === 'Identifier' && o.object.name === 'module' && memberName(o) === 'exports';
 }
 
 /**

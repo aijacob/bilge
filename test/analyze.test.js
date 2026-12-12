@@ -176,3 +176,16 @@ function require_(f, dir) {
 function write(dir, f, c) {
   fs.writeFileSync(path.join(dir, f), c);
 }
+
+test('a dead file imported only by a risky dead file becomes risky too', () => {
+  const dir = makeProject({
+    'package.json': pkg({ main: 'index.js' }),
+    'index.js': 'export const load = (n) => import(`./plugins/${n}.js`);\n',
+    'plugins/db-plugin.js': "import { query } from '../db/query.js';\nexport default query;\n",
+    'db/query.js': 'export const query = () => 1;\n',
+  });
+  const a = analyze(dir, loadConfig(dir));
+  const q = a.findings.find((f) => f.file === 'db/query.js');
+  assert.equal(q?.confidence, 'risky');
+  assert.ok(q?.evidence.some((e) => e.includes('imported by plugins/db-plugin.js')));
+});

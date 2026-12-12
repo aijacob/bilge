@@ -166,9 +166,25 @@ function collectDynamic(entry, out) {
     push(p, m.index ?? 0, 'require.context()');
   }
   // import(variable): unknown target, assume the importing file's own folder
-  for (const m of text.matchAll(/\b(import|require)\s*\(\s*([A-Za-z_$][\w$.]*)\s*[,)]/g)) {
-    if (m[1] === 'require' && /^(require|module|exports)$/.test(m[2])) continue;
-    push('./', m.index ?? 0, `${m[1]}(${m[2]}) with a variable`);
+  let variableImport = false;
+  // Anything that is not a string literal: require(file), import(path.join(dir, name)), ...
+  for (const m of text.matchAll(/(?<![\w$.])(import|require)\s*\(\s*([A-Za-z_$][\w$.]*)(\s*[,)(])/g)) {
+    if (/^(require|module|exports)$/.test(m[2])) continue;
+    variableImport = true;
+    const expr = m[3].trim() === '(' ? `${m[2]}(...)` : m[2];
+    push('./', m.index ?? 0, `${m[1]}(${expr}) with a variable`);
+  }
+  // A loader that lists a folder and then requires each entry:
+  //   fs.readdirSync(path.join(__dirname, '..', 'controllers')).forEach(...require(file))
+  if (variableImport && /\breaddir(Sync)?\s*\(|\bglob(Sync)?\s*\(/.test(text)) {
+    const joins = /\bpath\.(?:join|resolve)\s*\(\s*(?:__dirname|import\.meta\.dirname)\s*((?:,\s*(['"])[^'"]*\2\s*)+)\)/g;
+    for (const m of text.matchAll(joins)) {
+      const parts = [...m[1].matchAll(/(['"])([^'"]*)\1/g)].map((x) => x[2]);
+      push('./' + parts.join('/') + '/', m.index ?? 0, 'a folder listed with readdir whose entries are required one by one');
+    }
+    for (const m of text.matchAll(/(?:__dirname|import\.meta\.dirname)\s*\+\s*(['"])(\/[^'"]*)\1/g)) {
+      push('.' + m[2].replace(/\/?$/, '/'), m.index ?? 0, 'a folder listed with readdir whose entries are required one by one');
+    }
   }
 }
 
@@ -282,8 +298,11 @@ export function fileEvidence(index, candidates, wpRoots) {
   for (const c of candidates) {
     const base = c.split('/').pop() || c;
     const stem = base.replace(/\.[^.]+$/, '');
+    // Generic names (index.js, utils.ts) appear everywhere, so they only count
+    // through a full path match above, never through a bare name mention.
+    if (GENERIC_STEMS.has(stem.toLowerCase())) continue;
     const names = [base];
-    if (stem.length >= 4 && !GENERIC_STEMS.has(stem.toLowerCase())) names.push(stem);
+    if (stem.length >= 4) names.push(stem);
     for (const n of new Set(names)) {
       const list = byName.get(n) || [];
       list.push(c);

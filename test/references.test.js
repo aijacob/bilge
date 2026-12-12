@@ -124,3 +124,43 @@ test('removeExports handles specifier lists and skips what it should not touch',
   assert.deepEqual(r.skipped.map((s) => s.name), ['y', 'default', 'missing']);
   assert.match(fs.readFileSync(file, 'utf8'), /export \{ a \};/);
 });
+
+test('removeExports handles CommonJS exports', () => {
+  const dir = makeProject({
+    'u.js': [
+      "'use strict';",
+      '/** Old helper. */',
+      'exports.dead = function () { return 1; };',
+      '',
+      'module.exports.alsoDead = 2;',
+      'exports.used = 3;',
+      'function keep() { return exports.used; }',
+      'exports.keep = keep;',
+      '',
+    ].join('\n'),
+  });
+  const file = path.join(dir, 'u.js');
+  const r = removeExports(file, ['dead', 'alsoDead', 'used', 'keep']);
+  assert.deepEqual(r.removed, ['dead', 'alsoDead']);
+  assert.deepEqual(r.skipped.map((s) => s.name), ['used', 'keep']);
+  assert.equal(fs.readFileSync(file, 'utf8'), "'use strict';\n\nexports.used = 3;\nfunction keep() { return exports.used; }\nexports.keep = keep;\n");
+});
+
+test('a readdir loader marks the listed folder as a dynamic target', () => {
+  const { index } = indexOf({
+    'app/lib/boot.js': [
+      "var dir = path.join(__dirname, '..', 'controllers');",
+      'fs.readdirSync(dir).forEach(function (name) { require(path.join(dir, name)); });',
+    ].join('\n'),
+    'app/controllers/user/index.js': 'exports.show = 1;',
+  });
+  const ev = fileEvidence(index, ['app/controllers/user/index.js'], []);
+  assert.match(ev.get('app/controllers/user/index.js')?.risky.join() || '', /listed with readdir/);
+});
+
+test('generic file names only count through full path references', () => {
+  const { index } = indexOf({ 'tool.json': '{ "main": "index.js" }', 'deep/index.js': 'x', 'deep/legacy-widget.js': 'y', 'other.json': '{ "w": "legacy-widget.js" }' });
+  const ev = fileEvidence(index, ['deep/index.js', 'deep/legacy-widget.js'], []);
+  assert.equal(ev.get('deep/index.js')?.risky.length, 0);
+  assert.equal(ev.get('deep/legacy-widget.js')?.risky.length, 1);
+});

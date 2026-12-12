@@ -1,7 +1,7 @@
 import { loadProject } from './project.js';
 import { runKnip, knipVersion } from './engine/knip.js';
 import { listFiles, formatBytes } from './util/fs.js';
-import { buildIndex, fileEvidence, dependencyMentions, stringMentions } from './references.js';
+import { buildIndex, fileEvidence, dependencyMentions, stringMentions, resolveSpecifier } from './references.js';
 import { conventionGlobs, FRAMEWORK_EXPORT_NAMES } from './frameworks.js';
 import { keepReason, gitIgnored } from './keep.js';
 import { matchGlob } from './util/glob.js';
@@ -203,6 +203,26 @@ export function analyze(root, config) {
       f.evidence.push('knip: no import, config reference or script usage found');
       for (const m of mentions) f.evidence.push(`package name referenced as ${m}`);
       f.confidence = mentions.length ? 'risky' : 'likely';
+    }
+  }
+
+  // A dead file that is only imported by a risky dead file is risky too: if the
+  // importer turns out to be loaded at runtime, so is everything it imports.
+  const fileConf = new Map(findings.filter((f) => f.ruleId === 'unused-file').map((f) => [f.file, f]));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const f of fileConf.values()) {
+      if (f.confidence !== 'risky') continue;
+      for (const spec of index.imports.get(f.file) || []) {
+        const target = resolveSpecifier(f.file, spec, index.allFiles);
+        const t = target ? fileConf.get(target) : undefined;
+        if (t && t.confidence === 'likely') {
+          t.confidence = 'risky';
+          t.evidence.push(`imported by ${f.file}, which may be loaded at runtime`);
+          changed = true;
+        }
+      }
     }
   }
 

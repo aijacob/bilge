@@ -17,9 +17,9 @@ bilge finds dead files, unused exports and unused dependencies in JavaScript and
 
 It is built for projects that pile up dead weight, which is most of them, and especially AI-assisted ones: agents add packages and helper files and rarely clean up.
 
-![bilge prune running on a clone of tj/commander.js](assets/hero.png)
+![bilge prune on the bundled node-app fixture](assets/hero.png)
 
-<sub>A real `bilge prune` run on a clone of [tj/commander.js](https://github.com/tj/commander.js). Its tests spawn fixture files as child processes, which static analysis cannot see: the test suite rejected 8 of the 10 candidates and proved 2 safe.</sub>
+<sub>A real `bilge prune --accept likely,risky` run on the bundled `node-app` fixture: three proven removals, one likely, and a plugin loaded by a template-literal `import()` that the fixture's own test caught and rolled back.</sub>
 
 ## Quick start
 
@@ -258,8 +258,18 @@ The engine decision and its evidence are in [docs/design.md](docs/design.md).
 
 ## Real-world runs
 
-<!-- realworld:start -->
-<!-- realworld:end -->
+Runs on clones of real projects and on the bundled fixtures, with bilge 0.1.0 and knip 6.55.0 on Linux, 12 December 2026. Each project was installed first and verified with its own scripts.
+
+| Project | Report | Default `bilge prune` | With `--accept likely` |
+| --- | --- | --- | --- |
+| [expressjs/express](https://github.com/expressjs/express) 5.3.0 (`43fca52`), eslint + mocha | 18 dead files and 13 unused exports, almost all in `examples/`; 2 devDependencies only the examples use. 16 risky: a `readdir` loader in `examples/mvc`, files that loader's modules import, string paths. | Tried 1: the `load` export in `examples/route-separation/user.js`, which knip misses being used as `user.load`. mocha failed, so it was rolled back. Nothing kept. | 10 runnable example files nothing imports, kept as `likely` commits (625 lines). `load` rejected again. |
+| [tj/commander.js](https://github.com/tj/commander.js) (`1000d99`), node:test + tsd | 51 dead files: 35 examples (`likely`), 16 test fixtures (`risky`: spawned as git-style subcommands, or by path from extensionless `#!/usr/bin/env node` scripts). | Nothing safe to try, no branch. | Not run. |
+| [koajs/koa](https://github.com/koajs/koa) (`b217a69`) | No dead code. 30 lockfile duplicates (info). | Nothing to do. | |
+| `fixtures/node-app` (lint, build, node:test) | 4 dead files, 2 dead exports, 1 unused and 1 missing dependency, 1 dynamic import target. | 3 proven commits, node_modules 336.2 KB to 1.0 KB. | Dead pair removed together as `likely`; the dynamic import target is rejected by the test when tried with `--accept risky`. |
+| `fixtures/vite-app` with real `vite build` | 1 dead file, 1 dead export, 1 unused and 1 missing dependency, 2 dynamic import targets. | 3 proven commits, 335.2 KB saved. | |
+| `fixtures/next-app` with real `next build` | 2 dead files, 1 dead export, 1 unused and 1 missing dependency, 2 dynamic import targets. | 3 proven commits, 335.2 KB saved. | |
+
+What these runs taught bilge: an earlier build tried 10 commander.js fixtures, and the test suite rejected 8, but 2 passed only because the tests check for a non-zero exit code, which a missing file also produces. Those files were not dead. That is why bilge now indexes extensionless node scripts and treats git-style subcommand files as risky, and why `proven` never means more than "your checks passed and your tests touched this area".
 
 ## Limitations
 

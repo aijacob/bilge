@@ -10,7 +10,7 @@ Run bilge prune for this project and review the result with me.
 3. Run the first of these that works, from the project root, passing along these arguments: $ARGUMENTS
    - `node "${CLAUDE_PLUGIN_ROOT}/cli/bilge.js" prune`
    - `npx --no-install bilge prune`
-   - `npx bilge@latest prune`
+   - `npx @aijacob/bilge@latest prune`
 4. Walk me through the result: each kept commit and the checks that verified it, each rejected removal with the failing command and error, what was not tried and why, and the node_modules size before and after.
 5. Show me `git log --stat` for the new branch. Do not merge, push or open a pull request unless I ask.
 

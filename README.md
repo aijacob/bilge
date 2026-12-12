@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/aijacob/bilge/actions/workflows/ci.yml"><img src="https://github.com/aijacob/bilge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://www.npmjs.com/package/bilge"><img src="https://img.shields.io/npm/v/bilge.svg" alt="npm"></a>
+  <a href="https://www.npmjs.com/package/@aijacob/bilge"><img src="https://img.shields.io/npm/v/@aijacob/bilge.svg" alt="npm"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
@@ -24,9 +24,9 @@ It is built for projects that pile up dead weight, which is most of them, and es
 ## Quick start
 
 ```sh
-npx bilge            # report: dead files, exports, dependencies, install weight (writes nothing)
-npx bilge prune      # verify each removal with your checks, keep the ones that pass, on a new branch
-npx bilge explain src/utils/old.ts   # why does this look unused?
+npx @aijacob/bilge            # report: dead files, exports, dependencies, install weight (writes nothing)
+npx @aijacob/bilge prune      # verify each removal with your checks, keep the ones that pass, on a new branch
+npx @aijacob/bilge explain src/utils/old.ts   # why does this look unused?
 ```
 
 Run it from the folder with `package.json`, after installing dependencies. Then review:
@@ -61,14 +61,14 @@ Checks still have to pass at every level. `--accept` only decides what is tried.
 ### CLI
 
 ```sh
-npx bilge                  # no install
-npm install --save-dev bilge
-pnpm add -D bilge
-yarn add -D bilge
-bun add -d bilge
+npx @aijacob/bilge         # no install
+npm install --save-dev @aijacob/bilge
+pnpm add -D @aijacob/bilge
+yarn add -D @aijacob/bilge
+bun add -d @aijacob/bilge
 ```
 
-Node 20.19 or later (or 22.12 and later). Works on Windows, macOS and Linux. npm, pnpm, yarn (classic and berry) and bun projects are supported.
+The package is `@aijacob/bilge` on npm; it installs a command named `bilge`, so after a local install `npx bilge` works too. Node 20.19 or later (or 22.12 and later). Works on Windows, macOS and Linux. npm, pnpm, yarn (classic and berry) and bun projects are supported.
 
 ### Agent skill
 

@@ -13,7 +13,7 @@ Use the first command that works:
 
 1. `node "${CLAUDE_PLUGIN_ROOT}/cli/bilge.js"` (the copy bundled with this plugin)
 2. `npx --no-install bilge` (a copy installed in the project)
-3. `npx bilge@latest`
+3. `npx @aijacob/bilge@latest`
 
 Run every command from the project root (the folder with `package.json`). Add `--cwd <dir>` for a package inside a monorepo.
 

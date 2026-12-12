@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Published on npm as `@aijacob/bilge`. npm refused the unscoped name `bilge` as too similar to existing packages. The command is still `bilge`.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

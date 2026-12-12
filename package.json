@@ -1,5 +1,5 @@
 {
-  "name": "bilge",
+  "name": "@aijacob/bilge",
   "version": "0.1.0",
   "description": "Find dead files, exports and dependencies in JavaScript and TypeScript projects, and remove only what your own build and tests prove is safe.",
   "keywords": [

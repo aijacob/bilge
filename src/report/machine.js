@@ -71,7 +71,7 @@ export function renderMarkdown(a, version, opts = {}) {
     out.push(`node_modules: ${formatBytes(a.weight.nodeModules)}${a.weight.reclaimable ? `, about ${formatBytes(a.weight.reclaimable)} in unused top-level packages` : ''}.`);
     out.push('');
   }
-  out.push(`<sub>bilge ${version} with ${a.engine}. Run \`npx bilge explain <path or package>\` to see the evidence for any line.</sub>`);
+  out.push(`<sub>bilge ${version} with ${a.engine}. Run \`npx @aijacob/bilge explain <path or package>\` to see the evidence for any line.</sub>`);
   return out.join('\n') + '\n';
 }
 

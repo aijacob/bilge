@@ -18,7 +18,8 @@ test('package, plugin, marketplace and action metadata agree', () => {
   const plugin = JSON.parse(read('.claude-plugin/plugin.json'));
   const market = JSON.parse(read('.claude-plugin/marketplace.json'));
   const action = YAML.parse(read('action.yml'));
-  assert.equal(pkg.name, 'bilge');
+  assert.equal(pkg.name, '@aijacob/bilge');
+  assert.deepEqual(Object.keys(pkg.bin), ['bilge'], 'the command is still called bilge');
   assert.equal(pkg.author, `${AUTHOR} <aijacob@oldport.ae>`);
   assert.equal(pkg.license, 'MIT');
   assert.equal(plugin.name, 'bilge');

@@ -11,5 +11,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.js", "bin/**/*.js", "scripts/**/*.js"]
+  "include": ["src/**/*.js", "cli/**/*.js", "scripts/**/*.js", "action/**/*.js"]
 }

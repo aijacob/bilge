@@ -1,0 +1,15 @@
+{
+  "name": "bilge",
+  "displayName": "bilge",
+  "version": "0.1.0",
+  "description": "Find dead files, exports and dependencies in JavaScript and TypeScript projects, and remove only what your own build and tests prove is safe.",
+  "author": {
+    "name": "Athul Iyju Jacob",
+    "email": "aijacob@oldport.ae",
+    "url": "https://github.com/aijacob"
+  },
+  "homepage": "https://github.com/aijacob/bilge",
+  "repository": "https://github.com/aijacob/bilge",
+  "license": "MIT",
+  "keywords": ["dead-code", "unused-dependencies", "cleanup", "knip", "javascript", "typescript"]
+}

@@ -1,0 +1,103 @@
+name: bilge dead code check
+description: Report dead files, unused exports and dependencies in JavaScript and TypeScript projects, with optional SARIF and PR comment.
+author: Athul Iyju Jacob <aijacob@oldport.ae>
+branding:
+  icon: trash-2
+  color: blue
+
+inputs:
+  working-directory:
+    description: Project folder (the one with package.json).
+    default: .
+  fail-on:
+    description: 'Lowest severity that fails the step (error, warning, info or none).'
+    default: error
+  changed-only:
+    description: Only report findings the pull request introduced. auto turns this on for pull_request events. Needs actions/checkout with fetch-depth 0.
+    default: auto
+  base-ref:
+    description: Branch to compare against when changed-only is on. Defaults to the pull request base branch.
+    default: ${{ github.base_ref }}
+  config:
+    description: Path to a bilge config file, relative to working-directory.
+    default: ''
+  keep:
+    description: Extra keep globs, one per line or comma separated.
+    default: ''
+  ignore:
+    description: Globs whose findings are hidden, one per line or comma separated.
+    default: ''
+  max-image-kb:
+    description: Threshold for the large-image rule.
+    default: '500'
+  production:
+    description: Run the production pass (dev-dependency-at-runtime and dependency-only-in-dev).
+    default: 'true'
+  sarif:
+    description: Upload results to GitHub code scanning. Needs permissions security-events write.
+    default: 'false'
+  sarif-file:
+    description: Where to write the SARIF file.
+    default: bilge.sarif
+  comment:
+    description: Post the report as a pull request comment, updated in place on later runs. Needs permissions pull-requests write.
+    default: 'false'
+  github-token:
+    description: Token used for the pull request comment.
+    default: ${{ github.token }}
+
+outputs:
+  findings:
+    description: Number of findings reported.
+    value: ${{ steps.run.outputs.findings }}
+  errors:
+    description: Number of error findings reported.
+    value: ${{ steps.run.outputs.errors }}
+  exit-code:
+    description: 0 clean, 1 findings at or above fail-on, 2 tool error.
+    value: ${{ steps.run.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install bilge
+      shell: bash
+      run: npm ci --omit=dev --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH"
+
+    - name: Run bilge
+      id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BILGE_WORKING_DIRECTORY: .
+        BILGE_FAIL_ON: ${{ inputs.fail-on }}
+        BILGE_CHANGED_ONLY: ${{ inputs.changed-only }}
+        BILGE_BASE_REF: ${{ inputs.base-ref }}
+        BILGE_CONFIG: ${{ inputs.config }}
+        BILGE_KEEP: ${{ inputs.keep }}
+        BILGE_IGNORE: ${{ inputs.ignore }}
+        BILGE_MAX_IMAGE_KB: ${{ inputs.max-image-kb }}
+        BILGE_PRODUCTION: ${{ inputs.production }}
+        BILGE_SARIF_FILE: ${{ runner.temp }}/${{ inputs.sarif-file }}
+        BILGE_MD_FILE: ${{ runner.temp }}/bilge.md
+        FORCE_COLOR: '1'
+      run: node "$GITHUB_ACTION_PATH/action/run.js"
+
+    - name: Upload SARIF
+      if: ${{ inputs.sarif == 'true' && steps.run.outputs.exit-code != '2' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ runner.temp }}/${{ inputs.sarif-file }}
+        category: bilge
+
+    - name: Comment on the pull request
+      if: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' && steps.run.outputs.exit-code != '2' }}
+      shell: bash
+      env:
+        BILGE_TOKEN: ${{ inputs.github-token }}
+        BILGE_MD_FILE: ${{ runner.temp }}/bilge.md
+      run: node "$GITHUB_ACTION_PATH/action/comment.js"
+
+    - name: Result
+      shell: bash
+      run: exit ${{ steps.run.outputs.exit-code }}

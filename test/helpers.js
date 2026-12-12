@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 export { stageFixture } from '../scripts/setup-fixtures.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const BIN = path.join(here, '..', 'bin', 'bilge.js');
+export const BIN = path.join(here, '..', 'cli', 'bilge.js');
 
 /**
  * @param {string} cwd

@@ -1,0 +1,14 @@
+{
+  "name": "bilge",
+  "owner": {
+    "name": "Athul Iyju Jacob",
+    "email": "aijacob@oldport.ae"
+  },
+  "plugins": [
+    {
+      "name": "bilge",
+      "source": "./",
+      "description": "Find dead files, exports and dependencies, and remove only what your own build and tests prove is safe."
+    }
+  ]
+}

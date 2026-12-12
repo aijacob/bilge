@@ -189,3 +189,14 @@ test('a dead file imported only by a risky dead file becomes risky too', () => {
   assert.equal(q?.confidence, 'risky');
   assert.ok(q?.evidence.some((e) => e.includes('imported by plugins/db-plugin.js')));
 });
+
+test('findings inside node_modules and dev-only import sites are dropped', () => {
+  const dir = makeProject({
+    'package.json': pkg({ main: 'src/index.js', devDependencies: { tinybench: '1.0.0' } }),
+    'src/index.js': 'export default 1;\n',
+    'tests/bench.test.js': "import { Bench } from 'tinybench';\nexport const b = Bench;\n",
+  });
+  const a = analyze(dir, loadConfig(dir));
+  assert.ok(!a.findings.some((f) => f.ruleId === 'dev-dependency-at-runtime'), 'tests/ is not runtime code');
+  assert.ok(!a.findings.some((f) => f.file.includes('node_modules')));
+});

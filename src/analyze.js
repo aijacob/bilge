@@ -154,6 +154,15 @@ export function analyze(root, config) {
       }
       f.evidence.push(`imported only from: ${sites.slice(0, 5).join(', ')}${sites.length > 5 ? ` and ${sites.length - 5} more` : ''}`);
     } else if (f.ruleId === 'dev-dependency-at-runtime') {
+      // Only count import sites that really are runtime code.
+      const runtime = (f.locations || []).filter((l) => !matchGlob(l.file, DEV_FILES));
+      if (!runtime.length) {
+        findings.splice(findings.indexOf(f), 1);
+        continue;
+      }
+      f.locations = runtime;
+      f.file = runtime[0].file;
+      f.line = runtime[0].line;
       f.evidence.push('knip production pass: imported by a production file');
       if (bundled) {
         if (!config.rules[f.ruleId]) f.severity = 'warning';
@@ -240,7 +249,18 @@ export function analyze(root, config) {
 
   const unusedDepNames = findings.filter((f) => f.target === 'dependency' && f.confidence !== 'kept').map((f) => /** @type {string} */ (f.name));
   const size = installSize(root, unusedDepNames);
-  const visible = findings.filter((f) => !matchGlob(f.file, config.ignore));
+  // Never report on installed packages, whatever the engine returns.
+  const inDeps = (/** @type {string} */ p) => p.split('/').includes('node_modules');
+  for (const f of findings) if (f.locations) f.locations = f.locations.filter((l) => !inDeps(l.file));
+  const visible = findings.filter(
+    (f) => !matchGlob(f.file, config.ignore) && !(inDeps(f.file) && !(f.locations && f.locations.length)),
+  );
+  for (const f of visible) {
+    if (inDeps(f.file) && f.locations?.length) {
+      f.file = f.locations[0].file;
+      f.line = f.locations[0].line;
+    }
+  }
   /** @type {string[]} */
   const warnings = [];
   const declaredCount = Object.keys(project.dependencies).length + Object.keys(project.devDependencies).length;

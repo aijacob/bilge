@@ -1,0 +1,19 @@
+{
+  "name": "node-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "lint": "node scripts/lint.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test checks/app.test.mjs"
+  },
+  "dependencies": {
+    "tiny-unused": "file:../_packages/tiny-unused-1.0.0.tgz",
+    "tiny-used": "file:../_packages/tiny-used-1.0.0.tgz"
+  },
+  "devDependencies": {
+    "tiny-dev": "file:../_packages/tiny-dev-1.0.0.tgz"
+  }
+}

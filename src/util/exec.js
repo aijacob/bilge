@@ -1,0 +1,82 @@
+import { spawnSync } from 'node:child_process';
+
+/**
+ * @typedef {object} RunResult
+ * @property {number} code
+ * @property {string} stdout
+ * @property {string} stderr
+ * @property {boolean} timedOut
+ * @property {number} ms
+ */
+
+/**
+ * Run a command string through the platform shell. Used for the project's own
+ * scripts and package manager commands, which are `.cmd` shims on Windows.
+ * @param {string} command
+ * @param {{cwd: string, env?: NodeJS.ProcessEnv, timeoutMs?: number}} opts
+ * @returns {RunResult}
+ */
+export function runShell(command, opts) {
+  const start = Date.now();
+  const r = spawnSync(command, {
+    cwd: opts.cwd,
+    env: { ...process.env, ...opts.env },
+    shell: true,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: opts.timeoutMs,
+    windowsHide: true,
+  });
+  const timedOut = /** @type {any} */ (r.error)?.code === 'ETIMEDOUT';
+  return {
+    code: r.status ?? 1,
+    stdout: r.stdout || '',
+    stderr: (r.stderr || '') + (r.error && !timedOut ? String(r.error) : '') + (timedOut ? `\ntimed out after ${opts.timeoutMs} ms` : ''),
+    timedOut,
+    ms: Date.now() - start,
+  };
+}
+
+/**
+ * Run a program directly with arguments (no shell). Used for git and node.
+ * @param {string} file
+ * @param {string[]} args
+ * @param {{cwd: string, env?: NodeJS.ProcessEnv, input?: string, timeoutMs?: number}} opts
+ * @returns {RunResult}
+ */
+export function runFile(file, args, opts) {
+  const start = Date.now();
+  const r = spawnSync(file, args, {
+    cwd: opts.cwd,
+    env: { ...process.env, ...opts.env },
+    encoding: 'utf8',
+    input: opts.input,
+    maxBuffer: 128 * 1024 * 1024,
+    timeout: opts.timeoutMs,
+    windowsHide: true,
+  });
+  return {
+    code: r.status ?? 1,
+    stdout: r.stdout || '',
+    stderr: (r.stderr || '') + (r.error ? String(r.error) : ''),
+    timedOut: r.signal === 'SIGTERM' && !!opts.timeoutMs,
+    ms: Date.now() - start,
+  };
+}
+
+/**
+ * First meaningful lines of a failed command, for the prune report.
+ * @param {RunResult} r
+ * @param {number} n
+ */
+export function firstErrorLines(r, n = 8) {
+  const text = r.stderr.trim() ? r.stderr : r.stdout;
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\u001b\[[0-9;]*m/g, '').trimEnd())
+    .filter((l) => l.trim() && !/^npm (warn|notice)/i.test(l.trim()));
+  // Prefer the lines that look like errors when the output is long.
+  const errIdx = lines.findIndex((l) => /error|fail|cannot|not found|unexpected|✖|×/i.test(l));
+  const from = errIdx > 0 && lines.length > n ? errIdx : 0;
+  return lines.slice(from, from + n);
+}

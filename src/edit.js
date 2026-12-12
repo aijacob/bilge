@@ -1,0 +1,168 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseSync } from 'oxc-parser';
+
+/**
+ * @typedef {{start: number, end: number, text?: string}} Edit
+ * @typedef {{changed: boolean, removed: string[], skipped: {name: string, reason: string}[]}} EditResult
+ */
+
+/**
+ * Remove unused exports from one file. A declaration that nothing else in the
+ * file uses is deleted outright (with its leading doc comment), so the change
+ * does not leave behind an unused local that lint or the compiler would flag.
+ * A declaration that the file still uses only loses its `export` keyword.
+ * Default exports and multi-declarator statements are left for a human.
+ * @param {string} file absolute path
+ * @param {string[]} names
+ * @returns {EditResult}
+ */
+export function removeExports(file, names) {
+  /** @type {EditResult} */
+  const result = { changed: false, removed: [], skipped: [] };
+  const code = fs.readFileSync(file, 'utf8');
+  let parsed;
+  try {
+    parsed = parseSync(path.basename(file), code, { sourceType: 'module' });
+  } catch (e) {
+    for (const n of names) result.skipped.push({ name: n, reason: `could not parse: ${/** @type {Error} */ (e).message}` });
+    return result;
+  }
+  if (parsed.errors?.length) {
+    for (const n of names) result.skipped.push({ name: n, reason: 'file has syntax the parser could not read' });
+    return result;
+  }
+  const body = /** @type {any[]} */ (parsed.program.body);
+  const comments = /** @type {{start: number, end: number}[]} */ (parsed.comments || []);
+  /** @type {Edit[]} */
+  const edits = [];
+
+  for (const name of names) {
+    if (name === 'default') {
+      result.skipped.push({ name, reason: 'default exports are left for a human to review' });
+      continue;
+    }
+    const edit = planOne(code, body, comments, name);
+    if ('reason' in edit) result.skipped.push({ name, reason: edit.reason });
+    else {
+      edits.push(edit);
+      result.removed.push(name);
+    }
+  }
+  if (!edits.length) return result;
+
+  // Apply from the end so earlier offsets stay valid; drop overlaps.
+  edits.sort((a, b) => b.start - a.start);
+  let out = code;
+  let lastStart = Infinity;
+  for (const e of edits) {
+    if (e.end > lastStart) continue;
+    out = out.slice(0, e.start) + (e.text || '') + out.slice(e.end);
+    lastStart = e.start;
+  }
+  if (out !== code) {
+    fs.writeFileSync(file, out);
+    result.changed = true;
+  }
+  return result;
+}
+
+/**
+ * @param {string} code
+ * @param {any[]} body
+ * @param {{start: number, end: number}[]} comments
+ * @param {string} name
+ * @returns {Edit | {reason: string}}
+ */
+function planOne(code, body, comments, name) {
+  for (const node of body) {
+    if (node.type !== 'ExportNamedDeclaration') continue;
+    const decl = node.declaration;
+    if (decl) {
+      const declared = declaredNames(decl);
+      if (!declared.includes(name)) continue;
+      if (declared.length > 1) return { reason: 'declared together with other names in one statement' };
+      const usedLocally = countOutside(code, name, node.start, node.end) > 0;
+      if (usedLocally) return { start: node.start, end: decl.start };
+      return statementRange(code, comments, node.start, node.end);
+    }
+    const specs = /** @type {any[]} */ (node.specifiers || []);
+    const idx = specs.findIndex((s) => exportedName(s) === name);
+    if (idx === -1) continue;
+    if (specs.length === 1) return statementRange(code, comments, node.start, node.end);
+    const s = specs[idx];
+    // Remove the specifier and one adjacent comma.
+    if (idx < specs.length - 1) return { start: s.start, end: specs[idx + 1].start };
+    let start = s.start;
+    const prevEnd = specs[idx - 1].end;
+    const between = code.slice(prevEnd, start);
+    if (/^\s*,\s*$/.test(between)) start = prevEnd;
+    return { start, end: s.end };
+  }
+  return { reason: 'export statement not found in the file' };
+}
+
+/**
+ * @param {any} s
+ */
+function exportedName(s) {
+  const e = s.exported;
+  if (!e) return undefined;
+  return e.type === 'Literal' ? String(e.value) : e.name;
+}
+
+/**
+ * @param {any} decl
+ * @returns {string[]}
+ */
+function declaredNames(decl) {
+  if (decl.type === 'VariableDeclaration') {
+    return decl.declarations.flatMap((/** @type {any} */ d) => (d.id?.type === 'Identifier' ? [d.id.name] : ['<pattern>']));
+  }
+  if (decl.id?.name) return [decl.id.name];
+  if (decl.id?.type === 'Literal') return [String(decl.id.value)];
+  return [];
+}
+
+/**
+ * How often `name` appears as a whole word outside [start, end).
+ * @param {string} code
+ * @param {string} name
+ * @param {number} start
+ * @param {number} end
+ */
+function countOutside(code, name, start, end) {
+  const re = new RegExp(`(?<![\\w$.])${name.replace(/[$]/g, '\\$')}(?![\\w$])`, 'g');
+  let n = 0;
+  for (const m of code.matchAll(re)) {
+    const i = m.index ?? 0;
+    if (i < start || i >= end) n++;
+  }
+  return n;
+}
+
+/**
+ * Full line range of a statement, including a doc comment right above it and
+ * the line break after it.
+ * @param {string} code
+ * @param {{start: number, end: number}[]} comments
+ * @param {number} start
+ * @param {number} end
+ * @returns {Edit}
+ */
+function statementRange(code, comments, start, end) {
+  let s = start;
+  const lead = comments.filter((c) => c.end <= s).sort((a, b) => b.end - a.end)[0];
+  if (lead && /^\s*$/.test(code.slice(lead.end, s)) && code.slice(lead.end, s).split('\n').length <= 2) s = lead.start;
+  // extend to the start of the line when only whitespace precedes
+  const lineStart = code.lastIndexOf('\n', s - 1) + 1;
+  if (/^[ \t]*$/.test(code.slice(lineStart, s))) s = lineStart;
+  let e = end;
+  const rest = code.slice(e).match(/^[ \t]*;?[ \t]*(\r?\n)?/);
+  if (rest) e += rest[0].length;
+  // Do not leave two blank lines where the statement used to be.
+  const blankBefore = s === 0 || /\n[ \t]*\r?\n$/.test(code.slice(0, s)) || /^\s*$/.test(code.slice(0, s));
+  const blankAfter = code.slice(e).match(/^[ \t]*\r?\n/);
+  if (blankBefore && blankAfter) e += blankAfter[0].length;
+  return { start: s, end: e };
+}

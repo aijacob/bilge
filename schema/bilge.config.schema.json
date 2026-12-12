@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/aijacob/bilge/main/schema/bilge.config.schema.json",
+  "title": "bilge config",
+  "description": "Configuration for bilge, placed at the project root as bilge.config.json. CLI flags override these values.",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": {
+    "command": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "const": false }
+      ]
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "keep": {
+      "description": "Globs that bilge never removes, in addition to the built-in keep rules.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "ignore": {
+      "description": "Globs whose findings are hidden from every report.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "ignoreDependencies": {
+      "description": "Package names that are never reported.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "commands": {
+      "description": "Verification commands used by bilge prune. Each defaults to the matching package.json script. Set a command to false to skip that step.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "$ref": "#/definitions/command", "description": "Defaults to the frozen install for the detected package manager." },
+        "typecheck": { "$ref": "#/definitions/command", "description": "Defaults to the typecheck, type-check or tsc script." },
+        "lint": { "$ref": "#/definitions/command", "description": "Defaults to the lint script." },
+        "build": { "$ref": "#/definitions/command", "description": "Defaults to the build script." },
+        "test": { "$ref": "#/definitions/command", "description": "Defaults to the test script, unless it is the npm placeholder." }
+      }
+    },
+    "failOn": {
+      "description": "Lowest severity that makes the CLI exit with code 1.",
+      "enum": ["error", "warning", "info", "none"],
+      "default": "error"
+    },
+    "accept": {
+      "description": "Confidence levels that bilge prune commits. Only proven by default.",
+      "type": "array",
+      "items": { "enum": ["proven", "likely", "risky"] },
+      "default": ["proven"]
+    },
+    "maxImageKB": {
+      "description": "Images in source folders larger than this are reported by large-image.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 500
+    },
+    "rules": {
+      "description": "Change the severity of a rule or turn it off.",
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "unused-file", "unused-export", "unused-type", "unused-dependency", "unused-devdependency",
+          "unlisted-dependency", "unlisted-binary", "unresolved-import", "dev-dependency-at-runtime",
+          "dependency-only-in-dev", "duplicate-package", "heavy-package", "large-image"
+        ]
+      },
+      "additionalProperties": { "enum": ["error", "warning", "info", "off"] }
+    },
+    "timeoutSeconds": {
+      "description": "Time limit for each verification command during prune.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 600
+    },
+    "production": {
+      "description": "Run the second, production-only analysis that powers dev-dependency-at-runtime and dependency-only-in-dev.",
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

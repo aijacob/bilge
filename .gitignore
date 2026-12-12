@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+*.log
+.DS_Store
+/tmp/
+fixtures/*/node_modules/
+fixtures/*/dist/
+fixtures/*/.next/
+fixtures/_src/*/node_modules/

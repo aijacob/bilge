@@ -1,0 +1,18 @@
+{
+  "name": "next-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "node --test checks/format.test.mjs",
+    "seed": "node scripts/seed.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tiny-unused": "file:../_packages/tiny-unused-1.0.0.tgz"
+  }
+}

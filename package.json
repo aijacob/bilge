@@ -1,0 +1,61 @@
+{
+  "name": "bilge",
+  "version": "0.1.0",
+  "description": "Find dead files, exports and dependencies in JavaScript and TypeScript projects, and remove only what your own build and tests prove is safe.",
+  "keywords": [
+    "dead-code",
+    "unused-dependencies",
+    "unused-exports",
+    "unused-files",
+    "knip",
+    "cleanup",
+    "javascript",
+    "typescript",
+    "claude-code",
+    "agent-skill"
+  ],
+  "homepage": "https://github.com/aijacob/bilge#readme",
+  "bugs": {
+    "url": "https://github.com/aijacob/bilge/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aijacob/bilge.git"
+  },
+  "license": "MIT",
+  "author": "Athul Iyju Jacob <aijacob@oldport.ae>",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "bilge": "bin/bilge.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "schema",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/",
+    "lint": "node scripts/check-text.js",
+    "typecheck": "tsc -p jsconfig.json",
+    "fixtures": "node scripts/setup-fixtures.js"
+  },
+  "dependencies": {
+    "knip": "^6.55.0",
+    "oxc-parser": "^0.161.0"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2"
+  }
+}

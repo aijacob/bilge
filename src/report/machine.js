@@ -16,6 +16,7 @@ export function renderJson(a, version) {
         project: { name: a.project.pkg.name, packageManager: a.project.pm, lockfile: a.project.lockfile, frameworks: a.project.frameworks },
         summary: summarize(a.findings),
         weight: a.weight,
+        warnings: a.warnings,
         findings: a.findings.map((f) => ({
           rule: f.ruleId,
           severity: f.severity,
@@ -52,6 +53,7 @@ export function renderMarkdown(a, version, opts = {}) {
     out.push(`${s.total} finding(s): ${s.error} error, ${s.warning} warning, ${s.info} info.`);
   }
   out.push('');
+  for (const w of a.warnings) out.push(`> Note: ${w}`, '');
   for (const g of GROUPS) {
     const items = a.findings.filter((f) => g.rules.includes(f.ruleId));
     if (!items.length) continue;

@@ -27,6 +27,7 @@ export function renderText(a, opts) {
   const name = a.project.pkg.name || 'project';
   lines.push(`${c.bold('bilge')} ${opts.version}  ${c.dim(`report for ${name}  (${a.engine}, ${a.project.pm}, ${a.project.frameworks.join(' + ')})`)}`);
   lines.push('');
+  for (const w of a.warnings) lines.push(c.yellow(`note: ${w}`), '');
   const limit = opts.limit ?? 40;
   for (const g of GROUPS) {
     const items = a.findings.filter((f) => g.rules.includes(f.ruleId));

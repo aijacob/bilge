@@ -36,6 +36,7 @@ Prune options
   --accept <levels>                 confidence levels to commit: proven (default), likely, risky
   --skip <steps>                    verification steps to skip, for example lint,build
   --limit <n>                       try at most n removals
+  --only <kinds>                    only try files, exports or deps (comma separated)
   --keep-worktree                   leave the temporary worktree on disk for inspection
 
 Shared options
@@ -73,6 +74,7 @@ export async function main(argv) {
         accept: { type: 'string' },
         skip: { type: 'string' },
         limit: { type: 'string' },
+        only: { type: 'string' },
         'keep-worktree': { type: 'boolean' },
         cwd: { type: 'string' },
         config: { type: 'string' },
@@ -138,6 +140,7 @@ export async function main(argv) {
         keepWorktree: v['keep-worktree'],
         limit: v.limit ? Number(v.limit) : undefined,
         skipSteps: v.skip ? v.skip.split(',').map((s) => s.trim()) : undefined,
+        only: v.only ? parseOnly(v.only) : undefined,
       });
       const text = v.json ? JSON.stringify(r, null, 2) + '\n' : v.md ? renderPruneMarkdown(r) : renderPruneText(r, { color });
       emit(text, v.output);
@@ -156,9 +159,6 @@ export async function main(argv) {
       text = renderSarif(a, VERSION, pre.code === 0 ? pre.stdout.trim() : '');
     } else text = renderText(a, { color: v.output ? false : color, version: VERSION });
     emit(text, v.output);
-    if (v.output && !v.json && !v.md && !v.sarif) {
-      /* text written to a file: nothing more to print */
-    }
     return exitCodeFor(a.findings, config.failOn);
   } catch (e) {
     if (e instanceof ConfigError || e instanceof ProjectError || e instanceof EngineError || e instanceof GitError || e instanceof PruneError) {
@@ -169,6 +169,15 @@ export async function main(argv) {
     process.stderr.write(`${c.red('bilge: unexpected error')}\n${/** @type {Error} */ (e).stack}\n`);
     return 2;
   }
+}
+
+/**
+ * @param {string} value
+ */
+function parseOnly(value) {
+  const kinds = value.split(',').map((s) => s.trim()).filter(Boolean);
+  for (const k of kinds) if (!['files', 'exports', 'deps'].includes(k)) throw new ConfigError(`--only accepts files, exports and deps, not "${k}"`);
+  return kinds;
 }
 
 /**

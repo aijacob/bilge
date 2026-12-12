@@ -42,9 +42,10 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=1 test/",
+    "test": "node scripts/test.js",
     "lint": "node scripts/check-text.js",
     "typecheck": "tsc -p jsconfig.json",
+    "docs:rules": "node scripts/gen-rules-doc.js",
     "fixtures": "node scripts/setup-fixtures.js"
   },
   "dependencies": {

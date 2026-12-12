@@ -37,17 +37,27 @@ export function removeExports(file, names) {
   /** @type {Edit[]} */
   const edits = [];
 
+  /** @type {Map<any, Set<number>>} specifier indexes to drop, per export statement */
+  const specDrops = new Map();
   for (const name of names) {
     if (name === 'default') {
       result.skipped.push({ name, reason: 'default exports are left for a human to review' });
       continue;
     }
-    const edit = planOne(code, body, comments, name);
-    if ('reason' in edit) result.skipped.push({ name, reason: edit.reason });
+    const plan = planOne(code, body, comments, name);
+    if ('reason' in plan) result.skipped.push({ name, reason: plan.reason });
     else {
-      edits.push(edit);
+      if ('node' in plan) specDrops.set(plan.node, (specDrops.get(plan.node) || new Set()).add(plan.index));
+      else edits.push(plan);
       result.removed.push(name);
     }
+  }
+  // Specifier lists: rebuild each `export { ... }` once, without the dropped names.
+  for (const [node, drop] of specDrops) {
+    const specs = /** @type {any[]} */ (node.specifiers);
+    const kept = specs.filter((_, i) => !drop.has(i));
+    if (!kept.length) edits.push(statementRange(code, comments, node.start, node.end));
+    else edits.push({ start: specs[0].start, end: specs[specs.length - 1].end, text: kept.map((k) => code.slice(k.start, k.end)).join(', ') });
   }
   if (!edits.length) return result;
 
@@ -72,7 +82,7 @@ export function removeExports(file, names) {
  * @param {any[]} body
  * @param {{start: number, end: number}[]} comments
  * @param {string} name
- * @returns {Edit | {reason: string}}
+ * @returns {Edit | {node: any, index: number} | {reason: string}}
  */
 function planOne(code, body, comments, name) {
   for (const node of body) {
@@ -89,15 +99,7 @@ function planOne(code, body, comments, name) {
     const specs = /** @type {any[]} */ (node.specifiers || []);
     const idx = specs.findIndex((s) => exportedName(s) === name);
     if (idx === -1) continue;
-    if (specs.length === 1) return statementRange(code, comments, node.start, node.end);
-    const s = specs[idx];
-    // Remove the specifier and one adjacent comma.
-    if (idx < specs.length - 1) return { start: s.start, end: specs[idx + 1].start };
-    let start = s.start;
-    const prevEnd = specs[idx - 1].end;
-    const between = code.slice(prevEnd, start);
-    if (/^\s*,\s*$/.test(between)) start = prevEnd;
-    return { start, end: s.end };
+    return { node, index: idx };
   }
   return { reason: 'export statement not found in the file' };
 }

@@ -60,7 +60,7 @@ function git(cwd, args) {
  * never in the user's working tree, and never pushes.
  * @param {string} root project root (may be a subfolder of the repository)
  * @param {import('./config.js').Config} config
- * @param {{log?: (line: string) => void, keepWorktree?: boolean, limit?: number, skipSteps?: string[], now?: Date}} [opts]
+ * @param {{log?: (line: string) => void, keepWorktree?: boolean, limit?: number, skipSteps?: string[], only?: string[], now?: Date}} [opts]
  * @returns {PruneResult}
  */
 export function prune(root, config, opts = {}) {
@@ -144,7 +144,10 @@ export function prune(root, config, opts = {}) {
     };
     const accepted = (/** @type {Level} */ l) => l === 'proven' || config.accept.includes(l);
 
-    const removable = analysis.findings.filter((f) => f.target && f.confidence && f.confidence !== 'kept');
+    const kindName = { file: 'files', export: 'exports', dependency: 'deps' };
+    const removable = analysis.findings.filter(
+      (f) => f.target && f.confidence && f.confidence !== 'kept' && (!opts.only || opts.only.includes(kindName[f.target])),
+    );
     /** @type {Batch[]} */
     const queue = [];
 

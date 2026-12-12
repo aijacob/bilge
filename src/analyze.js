@@ -34,6 +34,7 @@ import { lockfileVersions, duplicates, heavyPackages, largeImages, installSize }
  * @property {{nodeModules: number | null, reclaimable: number, unusedDependencies: number}} weight
  * @property {string} engine
  * @property {import('./references.js').SourceIndex} index
+ * @property {string[]} warnings
  */
 
 /**
@@ -137,16 +138,33 @@ export function analyze(root, config) {
   const ignored = gitIgnored(root, fileFindings.map((f) => f.file));
   /** @type {{file: string, by: string}[]} */
   const referenced = [];
-  const keptFiles = new Set();
+
+  const importSites = packageImportSites(index);
+  const bundled = project.frameworks.some((fw) => BUNDLED.has(fw));
 
   for (const f of [...findings]) {
-    if (f.ruleId === 'unused-file') {
+    if (f.ruleId === 'dependency-only-in-dev') {
+      // knip's production pass misses implicit usage (JSX runtime, framework
+      // binaries), so only report when bilge sees explicit imports and every one
+      // of them is in a test, config or script file.
+      const sites = importSites.get(/** @type {string} */ (f.name)) || [];
+      if (!sites.length || sites.some((s) => !matchGlob(s, DEV_FILES))) {
+        findings.splice(findings.indexOf(f), 1);
+        continue;
+      }
+      f.evidence.push(`imported only from: ${sites.slice(0, 5).join(', ')}${sites.length > 5 ? ` and ${sites.length - 5} more` : ''}`);
+    } else if (f.ruleId === 'dev-dependency-at-runtime') {
+      f.evidence.push('knip production pass: imported by a production file');
+      if (bundled) {
+        if (!config.rules[f.ruleId]) f.severity = 'warning';
+        f.evidence.push(`this is a bundled app (${project.frameworks.join(', ')}); if the import is only in bundled client code it ships inside the bundle and works, but server code still needs it in dependencies`);
+      }
+    } else if (f.ruleId === 'unused-file') {
       const ev = evidence.get(f.file);
       const keep = keepReason(f.file, config.keep) || (ignored.has(f.file) ? 'git-ignored' : undefined);
       if (keep) {
         f.confidence = 'kept';
         f.evidence.push(`kept: ${keep}`);
-        keptFiles.add(f.file);
         continue;
       }
       if (ev && ev.usedBy.length) {
@@ -203,6 +221,12 @@ export function analyze(root, config) {
   const unusedDepNames = findings.filter((f) => f.target === 'dependency' && f.confidence !== 'kept').map((f) => /** @type {string} */ (f.name));
   const size = installSize(root, unusedDepNames);
   const visible = findings.filter((f) => !matchGlob(f.file, config.ignore));
+  /** @type {string[]} */
+  const warnings = [];
+  const declaredCount = Object.keys(project.dependencies).length + Object.keys(project.devDependencies).length;
+  if (size.total === null && declaredCount > 0) {
+    warnings.push('node_modules is not installed. knip needs it to tell which package provides each binary and to load framework configs, so dependency findings may be wrong. Install first for an accurate report. (bilge prune always installs before analyzing.)');
+  }
 
   return {
     project,
@@ -216,7 +240,47 @@ export function analyze(root, config) {
     },
     engine: `knip ${knipVersion()}`,
     index,
+    warnings,
   };
+}
+
+const BUNDLED = new Set(['vite', 'next', 'astro', 'remix', 'nuxt']);
+
+/** Files that only run in development: tests, config and scripts. */
+export const DEV_FILES = [
+  '**/*.{test,spec}.*', '**/*-{test,spec}.*', '**/test/**', '**/tests/**', '**/__tests__/**', '**/__mocks__/**',
+  '**/e2e/**', '**/cypress/**', '**/playwright/**', '**/.storybook/**', '**/*.stories.*', '**/fixtures/**',
+  '**/*.config.*', '**/.*rc.*', 'scripts/**', 'tools/**', 'bin/dev*',
+];
+
+/**
+ * Package name of a bare import specifier, or undefined for relative paths and builtins.
+ * @param {string} spec
+ */
+export function packageName(spec) {
+  if (/^[./]/.test(spec) || spec.startsWith('node:') || spec.startsWith('#') || /^[a-z]+:/i.test(spec)) return undefined;
+  const parts = spec.split('/');
+  return spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+}
+
+/**
+ * Which files import each package.
+ * @param {import('./references.js').SourceIndex} index
+ * @returns {Map<string, string[]>}
+ */
+function packageImportSites(index) {
+  /** @type {Map<string, string[]>} */
+  const out = new Map();
+  for (const [file, specs] of index.imports) {
+    for (const s of specs) {
+      const p = packageName(s);
+      if (!p) continue;
+      const list = out.get(p) || [];
+      if (!list.includes(file)) list.push(file);
+      out.set(p, list);
+    }
+  }
+  return out;
 }
 
 /**

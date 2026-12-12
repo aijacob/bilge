@@ -205,7 +205,7 @@ export function findWordPressRoots(root) {
         const full = path.join(root, dir, e.name);
         if (e.name === 'style.css' && /Theme Name:/i.test(readText(full, 64 * 1024).slice(0, 4096))) found.push(dir);
         else if (e.name.endsWith('.php') && /Plugin Name:/i.test(readText(full, 256 * 1024).slice(0, 8192))) found.push(dir);
-      } else if (e.isDirectory() && depth < 2 && !['node_modules', '.git', 'vendor'].includes(e.name)) {
+      } else if (e.isDirectory() && depth < 3 && !['node_modules', '.git', 'vendor'].includes(e.name)) {
         visit(dir ? `${dir}/${e.name}` : e.name, depth + 1);
       }
     }

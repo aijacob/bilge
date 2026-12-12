@@ -10,6 +10,19 @@ import { spawnSync } from 'node:child_process';
  */
 
 /**
+ * The environment for the project's own commands. Variables that a parent test
+ * runner or coverage tool sets would change how the project's tests behave
+ * (for example NODE_TEST_CONTEXT makes a nested `node --test` act as a child
+ * reporter that does not fail on errors), so they are removed.
+ * @returns {NodeJS.ProcessEnv}
+ */
+export function projectEnv() {
+  const env = { ...process.env };
+  for (const k of ['NODE_TEST_CONTEXT', 'NODE_V8_COVERAGE', 'NODE_UNIQUE_ID', 'VITEST', 'VITEST_WORKER_ID', 'JEST_WORKER_ID']) delete env[k];
+  return env;
+}
+
+/**
  * Run a command string through the platform shell. Used for the project's own
  * scripts and package manager commands, which are `.cmd` shims on Windows.
  * @param {string} command
@@ -20,7 +33,7 @@ export function runShell(command, opts) {
   const start = Date.now();
   const r = spawnSync(command, {
     cwd: opts.cwd,
-    env: { ...process.env, ...opts.env },
+    env: { ...projectEnv(), ...opts.env },
     shell: true,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,

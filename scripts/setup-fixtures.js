@@ -35,6 +35,13 @@ export function stageFixture(name, target) {
     recursive: true,
     filter: (src) => !src.split(path.sep).includes('node_modules'),
   });
+  // Point file: dependencies at the staged packages by absolute path, so the
+  // prune worktree (which lives elsewhere) can install them too.
+  const abs = pkgs.split(path.sep).join('/');
+  for (const f of ['package.json', 'package-lock.json']) {
+    const p = path.join(dir, f);
+    if (fs.existsSync(p)) fs.writeFileSync(p, fs.readFileSync(p, 'utf8').split('file:../_packages/').join(`file:${abs}/`));
+  }
   git(dir, ['init', '-q', '-b', 'main']);
   git(dir, ['config', 'user.name', 'Fixture User']);
   git(dir, ['config', 'user.email', 'fixture@example.com']);

@@ -63,7 +63,7 @@ export function buildIndex(root, files) {
     const base = file.split('/').pop() || '';
     if (LOCKFILES.has(base)) continue;
     const isCode = CODE_EXT.test(file);
-    const isRef = REF_EXT.test(file);
+    const isRef = REF_EXT.test(file) || /(^|\/)\.[\w-]+rc$/.test(file);
     if (!isCode && !isRef) continue;
     let text = readText(fromPosix(root, file), 1024 * 1024);
     if (!text) continue;

@@ -146,3 +146,8 @@ test('first error lines skip npm noise and prefer the error', () => {
   const lines = firstErrorLines({ code: 1, stdout: '', stderr: 'npm warn x\nok 1\nok 2\nok 3\nok 4\nok 5\nok 6\nok 7\nok 8\nError: boom\n  at x', timedOut: false, ms: 1 }, 2);
   assert.deepEqual(lines, ['Error: boom', '  at x']);
 });
+
+test('first error lines prefer a failing TAP line over test names that say error', () => {
+  const tap = 'ok 5 - when argument not last then error\n  ---\nok 6 - another error case\nnot ok 7 - parses options\n  error: boom\n';
+  assert.equal(firstErrorLines({ code: 1, stdout: tap, stderr: '', timedOut: false, ms: 1 }, 2)[0], 'not ok 7 - parses options');
+});

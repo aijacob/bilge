@@ -88,8 +88,15 @@ export function firstErrorLines(r, n = 8) {
     .split(/\r?\n/)
     .map((l) => l.replace(/\u001b\[[0-9;]*m/g, '').trimEnd())
     .filter((l) => l.trim() && !/^npm (warn|notice)/i.test(l.trim()));
-  // Prefer the lines that look like errors when the output is long.
-  const errIdx = lines.findIndex((l) => /error|fail|cannot|not found|unexpected|✖|×/i.test(l));
-  const from = errIdx > 0 && lines.length > n ? errIdx : 0;
+  // Prefer the first line that looks like a real failure, strongest signal first.
+  const signals = [/^\s*not ok\b/, /\b(?:[A-Z]\w*)?Error\b:|\berror TS\d+|\bERR_[A-Z_]+/, /^\s*(FAIL|✖|×|✗)\s/, /\berror\b.*:/i];
+  let from = 0;
+  for (const re of signals) {
+    const i = lines.findIndex((l) => re.test(l));
+    if (i >= 0) {
+      from = i;
+      break;
+    }
+  }
   return lines.slice(from, from + n);
 }

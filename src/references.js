@@ -203,7 +203,7 @@ function collectDynamic(entry, out) {
 export function collectImports(text) {
   /** @type {Set<string>} */
   const out = new Set();
-  const re = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+|\bexport\s*\*\s*from\s*)(['"])([^'"\n]+)\1/gm;
+  const re = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^[^\S\r\n]*import\s+|\bexport\s*\*\s*from\s*)(['"])([^'"\n]+)\1/gm;
   for (const m of text.matchAll(re)) out.add(m[2]);
   return out;
 }

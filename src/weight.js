@@ -73,7 +73,7 @@ export function lockfileVersions(root, lockfile) {
     }
   } else if (lockfile === 'bun.lock') {
     // "name": ["name@1.2.3", ...]
-    for (const m of text.matchAll(/^\s*"([^"]+)":\s*\[\s*"((?:@[^@"/]+\/)?[^@"]+)@([^"]+)"/gm)) {
+    for (const m of text.matchAll(/^[^\S\r\n]*"([^"]+)":\s*\[\s*"((?:@[^@"/]+\/)?[^@"]+)@([^"]+)"/gm)) {
       add(m[2], m[3]);
     }
   }

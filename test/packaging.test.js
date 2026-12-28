@@ -21,7 +21,7 @@ test('package, plugin, marketplace and action metadata agree', () => {
   assert.equal(pkg.name, '@aijacob/bilge');
   assert.deepEqual(Object.keys(pkg.bin), ['bilge'], 'the command is still called bilge');
   assert.equal(pkg.author, `${AUTHOR} <aijacob@oldport.ae>`);
-  assert.equal(pkg.license, 'MIT');
+  assert.equal(pkg.license, 'Apache-2.0');
   assert.equal(plugin.name, 'bilge');
   assert.equal(plugin.version, pkg.version);
   assert.equal(plugin.author.name, AUTHOR);
@@ -34,7 +34,7 @@ test('package, plugin, marketplace and action metadata agree', () => {
   for (const i of ['fail-on', 'changed-only', 'config', 'keep', 'ignore', 'max-image-kb', 'production', 'sarif', 'comment']) {
     assert.ok(action.inputs[i], `action input ${i}`);
   }
-  assert.match(read('LICENSE'), /Copyright \(c\) 2026 Athul Iyju Jacob/);
+  assert.match(read('NOTICE'), /Copyright 2026 Athul Iyju Jacob/);
   assert.ok(!fs.existsSync(path.join(root, 'bin')), 'no top-level bin/ (it would land on the plugin PATH)');
 });
 

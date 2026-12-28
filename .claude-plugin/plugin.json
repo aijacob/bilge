@@ -10,6 +10,6 @@
   },
   "homepage": "https://github.com/aijacob/bilge",
   "repository": "https://github.com/aijacob/bilge",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": ["dead-code", "unused-dependencies", "cleanup", "knip", "javascript", "typescript"]
 }

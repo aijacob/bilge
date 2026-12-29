@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://github.com/aijacob/bilge/actions/workflows/ci.yml"><img src="https://github.com/aijacob/bilge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.npmjs.com/package/@aijacob/bilge"><img src="https://img.shields.io/npm/v/@aijacob/bilge.svg" alt="npm"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-blue.svg" alt="Apache 2.0 license"></a>
 </p>
 
 bilge finds dead files, unused exports and unused dependencies in JavaScript and TypeScript projects, then removes only what your own install, typecheck, lint, build and tests prove is safe. Each kept removal is its own commit on a local branch, so you can review it and revert any one of them. It never touches your working tree or current branch, and it never pushes.
@@ -289,4 +289,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.
 
 ## License
 
-MIT, Copyright (c) 2026 Athul Iyju Jacob. See [LICENSE](LICENSE).
+Apache 2.0, Copyright (c) 2026 Athul Iyju Jacob. See [LICENSE](LICENSE).
+
+**Using bilge in your own project?** If you share it or something built on it, keep the [NOTICE](https://github.com/aijacob/bilge/blob/main/NOTICE) file with it, as the license asks. A visible credit is optional and always welcome:
+
+```md
+[![Made with bilge](https://img.shields.io/badge/made_with-bilge-blue)](https://github.com/aijacob/bilge)
+```

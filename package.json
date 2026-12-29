@@ -22,7 +22,7 @@
     "type": "git",
     "url": "git+https://github.com/aijacob/bilge.git"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "Athul Iyju Jacob <aijacob@oldport.ae>",
   "type": "module",
   "exports": {
@@ -39,6 +39,7 @@
     "skills",
     "README.md",
     "LICENSE",
+    "NOTICE",
     "CHANGELOG.md"
   ],
   "scripts": {
